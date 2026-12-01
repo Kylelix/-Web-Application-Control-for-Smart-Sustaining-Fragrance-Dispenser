@@ -91,6 +91,12 @@
       const span = sbState.querySelector('span');
       if (span) span.textContent = online ? 'Online' : 'Offline';
     }
+    const topState = $('#topbarDeviceState');
+    if (topState) {
+      topState.className = `topbar-status ${online ? 'is-online' : 'is-offline'}`;
+      const span = topState.querySelector('span');
+      if (span) span.textContent = online ? 'Online' : 'Offline';
+    }
     const lastUp = $('#lastUpdated');
     if (lastUp) {
       lastUp.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -331,14 +337,15 @@
     setActiveButton('[data-quick-profile] button', 'data-profile', data.profile || '');
     setActiveButton('[data-group="interval"] button', 'data-minutes', data.interval_min || '');
 
+    const isPowerOn = online && Boolean(data.power);
     const powerToggle = $('#powerToggle');
     const quickPower = $('#quickPowerToggle');
     if (powerToggle && !pendingControls.has('POWER')) {
-      powerToggle.checked = Boolean(data.power);
+      powerToggle.checked = isPowerOn;
       powerToggle.disabled = !online || !perms.power;
     }
     if (quickPower && !pendingControls.has('POWER')) {
-      quickPower.checked = Boolean(data.power);
+      quickPower.checked = isPowerOn;
       quickPower.disabled = !online || !perms.power;
     }
 
@@ -403,6 +410,78 @@
     if (sprayHint) sprayHint.textContent = hintText;
     if (quickSprayBtn && !pendingControls.has('SPRAY_NOW')) quickSprayBtn.disabled = sprayDisabled;
     if (quickSprayHint) quickSprayHint.textContent = hintText;
+
+    // Guest summary & detail UI updates (strictly control-only state, no VOC/sensor internals)
+    const powerTag = $('#powerStateTag');
+    if (powerTag) {
+      powerTag.textContent = isPowerOn ? 'ON' : 'OFF';
+      powerTag.className = `power-state-tag ${isPowerOn ? 'is-on' : 'is-off'}`;
+    }
+
+    const sprayBar = $('#sprayStatusBar');
+    if (sprayBar) {
+      let barCls = 'is-ready';
+      if (!online || !data.power) barCls = 'is-offline';
+      else if (data.state === 'MISTING') barCls = 'is-active';
+      else if (sprayDisabled) barCls = 'is-warn';
+      sprayBar.className = `spray-status-bar ${barCls}`;
+    }
+
+    const modeLabels = {
+      MANUAL: 'Manual',
+      TIMED: 'Time-Based',
+      SENSOR: 'Sensor-Based',
+      AUTO: 'Auto',
+    };
+    const modeDescriptions = {
+      MANUAL: 'Manual mode: Press Spray Now whenever you would like a quick refresh.',
+      TIMED: `Time-Based mode: Automatically mists every ${data.interval_min || 60} minutes.`,
+      SENSOR: 'Sensor-Based mode: Automatically adjusts misting to maintain comfortable room freshness.',
+      AUTO: 'Auto mode: Combines scheduled intervals with smart room balancing.',
+    };
+    const guestModeDesc = $('#guestModeDesc');
+    if (guestModeDesc) {
+      guestModeDesc.textContent = modeDescriptions[data.mode] || 'Choose an operating mode to match your preference.';
+    }
+
+    const chipState = $('#guestChipState');
+    if (chipState) {
+      let stText = 'Offline';
+      let stCls = 'pill-state-neutral';
+      if (online) {
+        if (!data.power) { stText = 'Off'; stCls = 'pill-state-neutral'; }
+        else if (data.state === 'MISTING') { stText = 'Misting'; stCls = 'pill-state-active'; }
+        else if ((data.cooldown_remaining_s || 0) > 0) { stText = 'Cooldown'; stCls = 'pill-state-warn'; }
+        else if (data.lock && (data.lock.empty_tank || data.lock.high_voc)) { stText = 'Paused'; stCls = 'pill-state-warn'; }
+        else { stText = 'Ready'; stCls = 'pill-state-good'; }
+      }
+      chipState.textContent = stText;
+      chipState.className = stCls;
+    }
+
+    const chipMode = $('#guestChipMode');
+    if (chipMode) {
+      chipMode.textContent = online ? (modeLabels[data.mode] || data.mode || '--') : '--';
+    }
+
+    const chipProfile = $('#guestChipProfile');
+    if (chipProfile) {
+      const pMap = { MILD: 'Mild', STRONG: 'Strong' };
+      chipProfile.textContent = online ? (pMap[data.profile] || data.profile || '--') : '--';
+    }
+
+    const heroSummary = $('#guestHeroSummary');
+    if (heroSummary) {
+      if (!online) {
+        heroSummary.textContent = 'Dispenser is currently offline. Your last selected preferences are shown below.';
+      } else if (!data.power) {
+        heroSummary.textContent = 'Dispenser is powered off. Switch Power ON to enable fragrance misting.';
+      } else if (data.state === 'MISTING') {
+        heroSummary.textContent = `Active misting cycle running on ${(data.profile || 'MILD').toLowerCase()} intensity.`;
+      } else {
+        heroSummary.textContent = `${modeLabels[data.mode] || 'Smart'} mode active with ${data.profile === 'STRONG' ? 'Strong' : 'Mild'} intensity.`;
+      }
+    }
   }
   async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 2500) {
     const controller = new AbortController();
@@ -874,7 +953,55 @@
     });
   }
 
+  function bindSidebarDrawer() {
+    const sidebar = $('#appSidebar');
+    const menuBtn = $('#mobileMenuBtn');
+    const closeBtn = $('#sidebarCloseBtn');
+    const backdrop = $('#sidebarBackdrop');
+    if (!sidebar || !menuBtn) return;
+
+    const setOpen = (open) => {
+      document.body.classList.toggle('sidebar-open', open);
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+
+    menuBtn.addEventListener('click', () => {
+      setOpen(!document.body.classList.contains('sidebar-open'));
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => setOpen(false));
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener('click', () => setOpen(false));
+    }
+
+    sidebar.querySelectorAll('.side-nav a').forEach((link) => {
+      link.addEventListener('click', () => {
+        if (window.innerWidth <= 980) setOpen(false);
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('sidebar-open')) {
+        setOpen(false);
+      }
+    });
+
+    const desktopMq = window.matchMedia('(min-width: 981px)');
+    const handleMq = (e) => {
+      if (e.matches) setOpen(false);
+    };
+    if (desktopMq.addEventListener) {
+      desktopMq.addEventListener('change', handleMq);
+    } else if (desktopMq.addListener) {
+      desktopMq.addListener(handleMq);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    bindSidebarDrawer();
     bindControls();
     pollTelemetry(true).then(scheduleNextPoll);
   });

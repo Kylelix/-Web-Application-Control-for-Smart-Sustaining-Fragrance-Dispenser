@@ -32,7 +32,7 @@ function mockDefaultState(string $deviceId, float $now): array {
         'fw'                   => '2.0.0-mock',
         'boot_at'              => $now,
         'last_tick'            => $now,
-        'power'                => true,
+        'power'                => false,
         'mode'                 => 'SENSOR',
         'profile'              => 'MILD',
         'interval_min'         => 60,
