@@ -129,7 +129,7 @@ bool sgpLastReadFailed = false;
 bool powerOn = true;
 uint8_t opMode = MODE_SENSOR;
 uint8_t doseProfile = PROFILE_MILD;
-uint16_t intervalMin = 60;
+uint16_t intervalMin = 180;
 int32_t vocBaseline = 100;
 
 bool hasWater = false;
@@ -353,7 +353,7 @@ void loadPreferences() {
   powerOn = prefs.getBool("power", true);
   opMode = prefs.getUChar("mode", MODE_SENSOR);
   doseProfile = prefs.getUChar("profile", PROFILE_MILD);
-  intervalMin = prefs.getUShort("interval", 60);
+  intervalMin = prefs.getUShort("interval", 180);
   vocBaseline = prefs.getInt("baseline", 100);
 
   prefs.end();
@@ -364,10 +364,12 @@ void loadPreferences() {
     doseProfile = PROFILE_MILD;
   }
 
-  if (intervalMin != 30 &&
-      intervalMin != 60 &&
-      intervalMin != 120) {
-    intervalMin = 60;
+  bool validInterval =
+    (intervalMin == 180 || intervalMin == 360 ||
+     intervalMin == 480 || intervalMin == 720 ||
+     intervalMin >= 1440);
+  if (!validInterval) {
+    intervalMin = 180;
   }
 }
 
@@ -1066,7 +1068,11 @@ void handleControlPost() {
 
     int mins = req["minutes"].as<int>();
 
-    if (mins != 30 && mins != 60 && mins != 120) {
+    bool validInterval =
+      (mins == 180 || mins == 360 ||
+       mins == 480 || mins == 720 ||
+       (mins >= 1440 && mins <= 65535));
+    if (!validInterval) {
       sendErrorJson(400, "INVALID_VALUE", 0);
       return;
     }

@@ -35,7 +35,7 @@ function mockDefaultState(string $deviceId, float $now): array {
         'power'                => false,
         'mode'                 => 'SENSOR',
         'profile'              => 'MILD',
-        'interval_min'         => 60,
+        'interval_min'         => 180,
         'water'                => true,
         'voc_index'            => ($deviceId === 'SFD-02') ? 118 : 108,
         'voc_ready'            => true,
@@ -375,7 +375,9 @@ if ($method === 'POST' && $uriPath === '/api/control') {
 
         case 'SET_INTERVAL':
             $mins = $req['minutes'] ?? null;
-            if (!is_int($mins) || !in_array($mins, [30, 60, 120], true)) {
+            $validPreset = is_int($mins) && in_array($mins, [180, 360, 480, 720], true);
+            $validCustom = is_int($mins) && $mins >= 1440 && $mins <= 65535;
+            if (!$validPreset && !$validCustom) {
                 flock($lockFp, LOCK_UN); fclose($lockFp);
                 mockSendJson(400, ['ok' => false, 'error' => 'INVALID_VALUE']);
             }

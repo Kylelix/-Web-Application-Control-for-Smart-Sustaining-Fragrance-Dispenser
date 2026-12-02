@@ -15,7 +15,15 @@
   let logPages = 1;
   let lastTrendFetchAt = 0;
   let lastLogsFetchAt = 0;
+  let customIntervalOpen = false;
   const pendingControls = new Set();
+
+  function formatIntervalHours(mins) {
+    const m = Math.max(1, Number(mins) || 180);
+    const hrs = m / 60;
+    const rounded = Number.isInteger(hrs) ? String(hrs) : hrs.toFixed(1);
+    return `${rounded} ${hrs === 1 ? 'hour' : 'hours'}`;
+  }
 
   function showToast(message, type = 'info') {
     const container = $('#toastContainer');
@@ -335,7 +343,32 @@
     setActiveButton('[data-group="mode"] button', 'data-mode', data.mode || '');
     setActiveButton('[data-group="profile"] button', 'data-profile', data.profile || '');
     setActiveButton('[data-quick-profile] button', 'data-profile', data.profile || '');
-    setActiveButton('[data-group="interval"] button', 'data-minutes', data.interval_min || '');
+
+    const isTimedMode = (data.mode === 'TIMED');
+    if (!isTimedMode) customIntervalOpen = false;
+    const intervalGroupEl = $('#intervalControlGroup');
+    if (intervalGroupEl) {
+      intervalGroupEl.classList.toggle('is-mode-disabled', !isTimedMode);
+    }
+
+    const rawIntervalMin = Number(data.interval_min || 180);
+    const presetHours = { 180: '3', 360: '6', 480: '8', 720: '12' };
+    const matchedPreset = presetHours[rawIntervalMin];
+    const isCustomInterval = !matchedPreset && rawIntervalMin >= 1440;
+    const showCustomWrap = isTimedMode && (customIntervalOpen || isCustomInterval);
+    setActiveButton(
+      '[data-group="interval"] button',
+      'data-hours',
+      customIntervalOpen ? 'custom' : (matchedPreset || (isCustomInterval ? 'custom' : ''))
+    );
+
+    const customWrap = $('#customIntervalWrap');
+    const customInput = $('#customIntervalHours');
+    const customApplyBtn = $('#applyCustomIntervalBtn');
+    if (customWrap) customWrap.hidden = !showCustomWrap;
+    if (customInput && isCustomInterval && document.activeElement !== customInput) {
+      customInput.value = String(Math.round(rawIntervalMin / 60));
+    }
 
     const isPowerOn = online && Boolean(data.power);
     const powerToggle = $('#powerToggle');
@@ -358,7 +391,10 @@
       setGroupDisabled('[data-quick-profile] button', profDis);
     }
     if (!pendingControls.has('SET_INTERVAL')) {
-      setGroupDisabled('[data-group="interval"] button', !online || !perms.interval || !data.power);
+      const intDis = !online || !perms.interval || !data.power || !isTimedMode;
+      setGroupDisabled('[data-group="interval"] button', intDis);
+      if (customInput) customInput.disabled = intDis;
+      if (customApplyBtn) customApplyBtn.disabled = intDis;
     }
 
     const baselineBtn = $('#baselineBtn');
@@ -435,7 +471,7 @@
     };
     const modeDescriptions = {
       MANUAL: 'Manual mode: Press Spray Now whenever you would like a quick refresh.',
-      TIMED: `Time-Based mode: Automatically mists every ${data.interval_min || 60} minutes.`,
+      TIMED: `Time-Based mode: Automatically mists every ${formatIntervalHours(data.interval_min || 180)}.`,
       SENSOR: 'Sensor-Based mode: Automatically adjusts misting to maintain comfortable room freshness.',
       AUTO: 'Auto mode: Combines scheduled intervals with smart room balancing.',
     };
@@ -811,12 +847,70 @@
     });
 
     const intervalGroup = $('[data-group="interval"]');
+    const customWrap = $('#customIntervalWrap');
+    const customInput = $('#customIntervalHours');
+    const customApplyBtn = $('#applyCustomIntervalBtn');
+
     if (intervalGroup) {
       intervalGroup.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-minutes]');
+        const btn = e.target.closest('button[data-hours]');
         if (!btn || btn.disabled) return;
-        const mins = Number(btn.getAttribute('data-minutes'));
+        btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+
+        const val = btn.getAttribute('data-hours');
+        if (val === 'custom') {
+          customIntervalOpen = true;
+          setActiveButton('[data-group="interval"] button', 'data-hours', 'custom');
+          if (customWrap) customWrap.hidden = false;
+          if (customInput) {
+            if (!customInput.value || Number(customInput.value) < 24) {
+              customInput.value = '24';
+            }
+            customInput.focus();
+            customInput.select();
+          }
+          return;
+        }
+
+        customIntervalOpen = false;
+        if (customWrap) customWrap.hidden = true;
+        const hrs = Number(val);
+        const mins = Math.round(hrs * 60);
         sendCommand({ command: 'SET_INTERVAL', minutes: mins }, [intervalGroup]);
+      });
+
+      intervalGroup.addEventListener('wheel', (e) => {
+        if (intervalGroup.scrollWidth > intervalGroup.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          intervalGroup.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+    }
+
+    const submitCustomInterval = () => {
+      if (!customInput || (customApplyBtn && customApplyBtn.disabled)) return;
+      const hrs = Number(customInput.value);
+      if (!Number.isInteger(hrs) || hrs < 24 || hrs > 1092) {
+        showToast('Custom interval must be a whole number from 24 to 1092 hours.', 'warn');
+        customInput.focus();
+        return;
+      }
+      customIntervalOpen = false;
+      sendCommand(
+        { command: 'SET_INTERVAL', minutes: hrs * 60 },
+        [intervalGroup, customApplyBtn, customInput]
+      );
+    };
+
+    if (customApplyBtn) {
+      customApplyBtn.addEventListener('click', submitCustomInterval);
+    }
+    if (customInput) {
+      customInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitCustomInterval();
+        }
       });
     }
 
@@ -863,6 +957,7 @@
     if (devSelect) {
       devSelect.addEventListener('change', (e) => {
         activeDevice = e.target.value;
+        customIntervalOpen = false;
         logPage = 1;
         showToast(`Switched active prototype to ${activeDevice}.`, 'info');
         pollTelemetry(true);

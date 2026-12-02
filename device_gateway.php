@@ -113,9 +113,9 @@ function normalizeTelemetry(?array $raw, bool $includeAdminSensors = false): arr
         $profile = 'MILD';
     }
 
-    $intervalMin = (int)($raw['interval_min'] ?? 60);
-    if (!in_array($intervalMin, [30, 60, 120], true)) {
-        $intervalMin = 60;
+    $intervalMin = (int)($raw['interval_min'] ?? 180);
+    if (!in_array($intervalMin, [180, 360, 480, 720], true) && $intervalMin < 1440) {
+        $intervalMin = 180;
     }
 
     $water = (bool)($raw['water'] ?? false);
@@ -260,7 +260,7 @@ function deviceRequest(string $host, string $method, string $path, ?array $body 
     $curlErrno = curl_errno($ch);
     $curlError = curl_error($ch);
     $httpCode  = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+    unset($ch);
 
     if ($curlErrno !== 0 || $responseBody === false) {
         return [

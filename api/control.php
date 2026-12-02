@@ -12,7 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(['ok' => false, 'error' => 'METHOD_NOT_ALLOWED', 'message' => 'POST required.'], 405);
 }
 
-if ($conn === false) {
+/** @var resource|false|null $conn */
+if (empty($conn)) {
     jsonResponse(['ok' => false, 'error' => 'DATABASE_OFFLINE', 'message' => 'Database connection unavailable.'], 503);
 }
 
@@ -124,14 +125,16 @@ switch ($command) {
     case 'SET_INTERVAL':
         $rawMin = $input['minutes'] ?? null;
         if (is_bool($rawMin) || !is_numeric($rawMin) || (int)$rawMin != $rawMin) {
-            jsonResponse(['ok' => false, 'error' => 'INVALID_VALUE', 'message' => 'Interval must be 30, 60, or 120.'], 400);
+            jsonResponse(['ok' => false, 'error' => 'INVALID_VALUE', 'message' => 'Interval must be 180, 360, 480, 720, or >= 1440 minutes.'], 400);
         }
         $minutes = (int)$rawMin;
-        if (!in_array($minutes, [30, 60, 120], true)) {
-            jsonResponse(['ok' => false, 'error' => 'INVALID_VALUE', 'message' => 'Interval must be 30, 60, or 120 minutes.'], 400);
+        $isValidPreset = in_array($minutes, [180, 360, 480, 720], true);
+        if (!$isValidPreset && ($minutes < 1440 || $minutes > 65535)) {
+            jsonResponse(['ok' => false, 'error' => 'INVALID_VALUE', 'message' => 'Interval must be 180, 360, 480, 720, or 1440–65535 minutes (3, 6, 8, 12, or 24+ hrs).'], 400);
         }
         $forwardPayload['minutes'] = $minutes;
-        $detailText = "Interval set to {$minutes} min";
+        $hoursLabel = round($minutes / 60, 1);
+        $detailText = "Interval set to {$hoursLabel} hr ({$minutes} min)";
         break;
 
     case 'SPRAY_NOW':

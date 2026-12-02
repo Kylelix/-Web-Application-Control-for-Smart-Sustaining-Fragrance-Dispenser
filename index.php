@@ -275,12 +275,24 @@ if ($conn === false) {
               <div class="control-section" id="intervalControlGroup">
                 <div class="control-section-head">
                   <span class="field-label"><i class="fa-solid fa-clock"></i> Time-based interval</span>
-                  <small class="field-badge">For Time-Based &amp; Auto</small>
+                  <small class="field-badge">Time-Based mode only</small>
                 </div>
-                <div class="segmented small" data-group="interval">
-                  <button type="button" data-minutes="30"><i class="fa-solid fa-clock"></i><span>30 min</span></button>
-                  <button type="button" data-minutes="60"><i class="fa-solid fa-clock"></i><span>1 hour</span></button>
-                  <button type="button" data-minutes="120"><i class="fa-solid fa-clock"></i><span>2 hours</span></button>
+                <div class="segmented small interval-scroll" data-group="interval">
+                  <button type="button" data-hours="3"><i class="fa-solid fa-clock"></i><span>3 hrs</span></button>
+                  <button type="button" data-hours="6"><i class="fa-solid fa-clock"></i><span>6 hrs</span></button>
+                  <button type="button" data-hours="8"><i class="fa-solid fa-clock"></i><span>8 hrs</span></button>
+                  <button type="button" data-hours="12"><i class="fa-solid fa-clock"></i><span>12 hrs</span></button>
+                  <button type="button" data-hours="custom"><i class="fa-solid fa-clock"></i><span>24hrs+</span></button>
+                </div>
+                <div class="custom-interval-wrap" id="customIntervalWrap" hidden>
+                  <label class="custom-interval-label" for="customIntervalHours">Custom duration (min 24 hrs)</label>
+                  <div class="custom-interval-row">
+                    <div class="custom-interval-input-wrap">
+                      <input type="number" id="customIntervalHours" min="24" max="1092" step="1" value="24" inputmode="numeric" aria-label="Custom interval in hours (minimum 24)" />
+                      <span class="custom-interval-unit">hrs</span>
+                    </div>
+                    <button type="button" class="custom-interval-apply" id="applyCustomIntervalBtn">Apply</button>
+                  </div>
                 </div>
               </div>
 
@@ -427,10 +439,22 @@ if ($conn === false) {
             <!-- Time-based interval (Admin + Client) -->
             <div class="control-section" id="intervalControlGroup">
               <span class="field-label">Time-based interval</span>
-              <div class="segmented small" data-group="interval">
-                <button type="button" data-minutes="30">30 min</button>
-                <button type="button" data-minutes="60">1 hour</button>
-                <button type="button" data-minutes="120">2 hours</button>
+              <div class="segmented small interval-scroll" data-group="interval">
+                <button type="button" data-hours="3">3 hrs</button>
+                <button type="button" data-hours="6">6 hrs</button>
+                <button type="button" data-hours="8">8 hrs</button>
+                <button type="button" data-hours="12">12 hrs</button>
+                <button type="button" data-hours="custom">24hrs+</button>
+              </div>
+              <div class="custom-interval-wrap" id="customIntervalWrap" hidden>
+                <label class="custom-interval-label" for="customIntervalHours">Custom duration (min 24 hrs)</label>
+                <div class="custom-interval-row">
+                  <div class="custom-interval-input-wrap">
+                    <input type="number" id="customIntervalHours" min="24" max="1092" step="1" value="24" inputmode="numeric" aria-label="Custom interval in hours (minimum 24)" />
+                    <span class="custom-interval-unit">hrs</span>
+                  </div>
+                  <button type="button" class="custom-interval-apply" id="applyCustomIntervalBtn">Apply</button>
+                </div>
               </div>
             </div>
 

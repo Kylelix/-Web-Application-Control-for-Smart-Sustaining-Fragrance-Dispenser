@@ -294,6 +294,90 @@ select:focus-visible {
 .segmented button.active { background: var(--accent); color: white; border-color: var(--accent); }
 .segmented button:disabled, .profile-card:disabled { opacity: 0.5; cursor: not-allowed; }
 
+.interval-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 2px;
+}
+.interval-scroll::-webkit-scrollbar { display: none; }
+.segmented.interval-scroll button {
+  flex: 0 0 auto;
+  min-width: max-content;
+  white-space: nowrap;
+  padding-inline: 18px;
+}
+
+.custom-interval-wrap[hidden] { display: none !important; }
+.custom-interval-wrap {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.custom-interval-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.custom-interval-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.custom-interval-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 0 10px;
+  min-height: 42px;
+}
+.custom-interval-input-wrap input {
+  width: 78px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 750;
+  outline: none;
+}
+.custom-interval-unit {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.custom-interval-apply {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+.custom-interval-apply:disabled,
+.custom-interval-input-wrap input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.control-section.is-mode-disabled {
+  opacity: 0.6;
+  transition: opacity 0.18s ease;
+}
+
 .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .profile-card {
   border: 1px solid var(--line); background: var(--surface-2);
@@ -1170,6 +1254,48 @@ body.is-guest .segmented button {
   transition: all 0.18s ease;
 }
 body.is-guest .segmented.small button { min-width: 110px; }
+body.is-guest .segmented.interval-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 2px;
+}
+body.is-guest .segmented.interval-scroll::-webkit-scrollbar { display: none; }
+body.is-guest .segmented.interval-scroll button {
+  flex: 1 0 auto;
+  min-width: 112px;
+  white-space: nowrap;
+  padding: 12px 20px;
+}
+
+body.is-guest .custom-interval-wrap {
+  margin-top: 14px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  border: 1.5px solid var(--accent-border);
+  background: var(--accent-soft);
+}
+body.is-guest .custom-interval-label {
+  color: var(--accent-dark);
+  font-size: 0.85rem;
+}
+body.is-guest .custom-interval-input-wrap {
+  border-color: var(--accent-border);
+  border-radius: 999px;
+  padding: 0 14px;
+  min-height: 44px;
+}
+body.is-guest .custom-interval-apply {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0eb880, #28dc9d);
+  box-shadow: 0 6px 16px rgba(18, 194, 137, 0.24);
+}
 body.is-guest .segmented button:hover:not(:disabled):not(.active) {
   border-color: var(--accent);
   background: var(--accent-soft);
@@ -1478,14 +1604,26 @@ body.is-guest .toast {
   }
   body.is-guest .profile-card { min-height: 88px; padding: 16px; }
 
-  body.is-guest .segmented[data-group="interval"] {
-    display: grid;
-    grid-template-columns: 1fr;
+  body.is-guest .segmented.interval-scroll {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     gap: 10px;
   }
-  body.is-guest .segmented[data-group="interval"] button {
-    min-width: 0;
-    width: 100%;
+  body.is-guest .segmented.interval-scroll button {
+    flex: 0 0 auto;
+    min-width: max-content;
     min-height: 48px;
+    padding: 10px 18px;
+    font-size: 0.9rem;
   }
+  body.is-guest .custom-interval-wrap {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  body.is-guest .custom-interval-row {
+    width: 100%;
+    justify-content: space-between;
+  }
+  body.is-guest .custom-interval-input-wrap { flex: 1; }
 }
